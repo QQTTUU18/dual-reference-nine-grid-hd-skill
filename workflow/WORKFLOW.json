@@ -1,0 +1,48 @@
+{
+  "name": "dual-reference-nine-grid-hd",
+  "version": "1.0.0",
+  "language": "zh-CN",
+  "inputs": [
+    {"id": "identity_image", "type": "image", "required": true, "role": "face_identity"},
+    {"id": "garment_image", "type": "image", "required": true, "role": "upper_garment"}
+  ],
+  "stages": [
+    {
+      "id": "role_detection",
+      "action": "detect_and_isolate_reference_roles"
+    },
+    {
+      "id": "master_grid",
+      "action": "generate_image",
+      "prompt_file": "prompts/01_九宫格母版提示词.md",
+      "aspect_ratio": "3:4",
+      "output": "master_grid"
+    },
+    {
+      "id": "panel_regeneration",
+      "action": "generate_image_loop",
+      "items": ["01", "02", "03", "04", "05", "06", "07", "08", "09"],
+      "references": ["identity_image", "garment_image", "master_grid"],
+      "prompt_file": "prompts/02_单格高清重绘提示词.md",
+      "aspect_ratio": "3:4",
+      "quality": "highest_available"
+    },
+    {
+      "id": "quality_check",
+      "action": "score_and_retry_failed_panels",
+      "pass_score": 8.5,
+      "retry_score_below": 8.5,
+      "max_retries_per_panel": 2,
+      "repair_prompt_file": "prompts/03_失败修复提示词.md"
+    }
+  ],
+  "quality_weights": {
+    "garment_fidelity": 30,
+    "face_similarity": 25,
+    "cross_panel_identity_consistency": 10,
+    "composition_match": 15,
+    "photorealism": 10,
+    "hands_and_anatomy": 5,
+    "background_and_props": 5
+  }
+}
